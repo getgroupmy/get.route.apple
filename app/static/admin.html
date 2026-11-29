@@ -68,6 +68,7 @@
     <button data-tab="settings">Settings</button>
     <button data-tab="admins">Admins</button>
     <button data-tab="audit">Audit</button>
+    <button data-tab="changelog">Changelog</button>
   </nav>
   <span id="who"></span>
   <button class="btn hide" id="logout" type="button">Sign out</button>
@@ -159,6 +160,21 @@
       </div>
       <div id="tOut" class="note hide"></div>
     </div>
+    <div class="card" data-perm="tests.stress">
+      <h2>Stress test</h2>
+      <p class="mute">Many lookups at once, through the same path as an app's call (the cache, the quota, Apple), with the results. <b>The same trip</b> asks Apple once and then answers from the cache: it measures this service. <b>A different trip each call</b> moves the destination about 220 m each time, so every call asks Apple and spends one call of today's quota.</p>
+      <div class="grid">
+        <div><label for="sFrom">From (lat,lng or a place)</label><input id="sFrom" value="3.158,101.712"></div>
+        <div><label for="sTo">To (lat,lng for a different trip each call)</label><input id="sTo" value="3.134,101.686"></div>
+        <div><label for="sCalls">Number of calls (1–500)</label><input id="sCalls" type="number" min="1" max="500" value="50"></div>
+        <div><label for="sAtOnce">At the same time (1–50)</label><input id="sAtOnce" type="number" min="1" max="50" value="10"></div>
+        <div><label for="sKind">Trips</label><select id="sKind"><option value="same">The same trip (1 Apple call, the rest from the cache)</option><option value="vary">A different trip each call (1 Apple call each)</option></select></div>
+        <div><label style="display:flex;gap:6px;align-items:center"><input id="sSkipMinute" type="checkbox" style="width:auto"> Set the minute limit aside for this test</label></div>
+      </div>
+      <p class="mute" id="sCost"></p>
+      <div class="bar"><button class="btn primary" id="sGo" type="button">Start the stress test</button><button class="btn danger hide" id="sStop" type="button">Stop</button></div>
+      <div id="sOut" class="hide" style="margin-top:12px"></div>
+    </div>
   </section>
 
   <section id="tab-settings" class="tab hide">
@@ -193,6 +209,22 @@
       </div>
       <p class="mute" id="aMsg"></p>
       <div class="scroll"><table><thead><tr><th>User</th><th>Role</th><th>Last sign-in</th><th></th></tr></thead><tbody id="aRows"></tbody></table></div>
+    </div>
+  </section>
+
+  <section id="tab-changelog" class="tab hide">
+    <div class="card" data-perm="system.update">
+      <h2>Update</h2>
+      <p class="mute">The owner and admins only. Brings in the latest version, installs what changed, checks that the new version starts (and goes back if it does not), then restarts this server. Takes about 10 to 60 seconds; apps get their answers from the other Apple Maps server meanwhile. Update the Mac mini and the NAS one at a time.</p>
+      <p id="sysVersion"></p>
+      <div class="bar"><button class="btn" id="sysCheck" type="button">Check for updates</button><button class="btn primary hide" id="sysGo" type="button">Update and restart</button><span id="sysNote" class="mute"></span></div>
+      <ul id="sysWaiting"></ul>
+    </div>
+    <div class="card">
+      <h2>Changelog</h2>
+      <p class="mute">Every version this server has run: updates from this page and from the terminal are both recorded.</p>
+      <p id="clVersion" class="mute"></p>
+      <div id="clRows"></div>
     </div>
   </section>
 
@@ -247,7 +279,7 @@ function show(authed) {
   $("firstrun").classList.toggle("hide", authed || !me || me.has_users || closed);
   if (!authed) { document.querySelectorAll(".tab").forEach(t => t.classList.add("hide")); return; }
   document.querySelectorAll("[data-perm]").forEach(e => e.classList.toggle("hide", !can(e.dataset.perm)));
-  const allowed = { overview: "overview.view", log: "overview.view", clients: "clients.view", apple: "apple.view", try: "tests.run", settings: "apple.view", admins: "admins.manage", audit: "audit.view" };
+  const allowed = { overview: "overview.view", log: "overview.view", clients: "clients.view", apple: "apple.view", try: "tests.run", settings: "apple.view", admins: "admins.manage", audit: "audit.view", changelog: "overview.view" };
   document.querySelectorAll("nav button").forEach(b => b.classList.toggle("hide", !can(allowed[b.dataset.tab])));
   const first = [...document.querySelectorAll("nav button")].find(b => !b.classList.contains("hide"));
   if (first) open(first.dataset.tab);
@@ -257,7 +289,7 @@ function open(tab) {
   document.querySelectorAll("nav button").forEach(b => b.classList.toggle("on", b.dataset.tab === tab));
   document.querySelectorAll(".tab").forEach(t => t.classList.toggle("hide", t.id !== "tab-" + tab));
   lastAuto[tab] = Date.now();
-  ({ overview: loadOverview, log: loadLog, clients: loadClients, apple: loadApple, settings: loadSettings, admins: loadAdmins, audit: loadAudit }[tab] || (() => {}))();
+  ({ overview: loadOverview, log: loadLog, clients: loadClients, apple: loadApple, try: loadStress, settings: loadSettings, admins: loadAdmins, audit: loadAudit, changelog: loadChangelog }[tab] || (() => {}))();
 }
 document.querySelectorAll("nav button").forEach(b => b.onclick = () => open(b.dataset.tab));
 
@@ -334,7 +366,7 @@ $("cCreate").onclick = async () => {
 
 // The page can't show confirm() dialogs in every host, so a second click confirms.
 const pending = {};
-function confirmIn(msg) { if (pending[msg] && Date.now() - pending[msg] < 6000) { delete pending[msg]; return true; } pending[msg] = Date.now(); flash(msg + " Click again to confirm."); return false; }
+function confirmIn(msg) { if (pending[msg] && Date.now() - pending[msg] < 6000) { delete pending[msg]; $("toast").classList.add("hide"); return true; } pending[msg] = Date.now(); flash(msg + " Click again to confirm."); return false; }
 function flash(msg) { $("toast").textContent = msg; $("toast").classList.remove("hide"); clearTimeout(flash.t); flash.t = setTimeout(() => $("toast").classList.add("hide"), 6000); }
 
 async function loadApple() {
@@ -367,6 +399,90 @@ $("tGo").onclick = async () => {
     $("tOut").replaceChildren(h("b", { class: r.status === 200 ? "ok" : "bad" }, r.status === 200 ? "Answered" : r.status === 400 ? "No route" : "Not answered (" + r.status + ")"), ` from ${src} in ${ms(r.latency_ms)}: `, r.summary);
   } catch (e) { $("tOut").textContent = e.message; }
   $("tGo").disabled = false;
+};
+
+// ---- stress test ----------------------------------------------------------------------------
+function stressCost() {
+  const n = Math.max(1, Math.min(500, +$("sCalls").value || 0)), vary = $("sKind").value === "vary";
+  $("sCost").textContent = vary ? `Uses up to ${n} of today's Apple calls.` + ($("sSkipMinute").checked ? "" : " With the minute limit on, calls past it are refused (503) and shown as such.") : "Uses 1 Apple call; the rest are answered from the cache.";
+}
+for (const id of ["sCalls", "sKind", "sSkipMinute"]) $(id).addEventListener("input", stressCost);
+const pctTxt = (a, b) => b ? Math.round(100 * a / b) + "%" : "–";
+function showStress(r) {
+  if (!r || r.state === "none") { $("sOut").classList.add("hide"); return; }
+  const running = r.state === "running" || r.state === "stopping";
+  $("sGo").disabled = running; $("sStop").classList.toggle("hide", !running);
+  const src = Object.entries(r.by_source).map(([k, v]) => `${k === "apple" ? "Apple" : k}: ${v}`).join(" · ") || "–";
+  const st = Object.entries(r.by_status).map(([k, v]) => h("span", { class: "pill " + (k === "200" ? "ok" : k === "400" ? "warn" : "bad"), style: "margin-right:6px" }, `${k} × ${v}`));
+  $("sOut").replaceChildren(
+    h("div", { class: "bar" }, h("b", {}, { running: "Running…", stopping: "Stopping…", done: "Finished", stopped: "Stopped", failed: "Failed" }[r.state] || r.state),
+      h("span", { class: "mute" }, `${r.done} of ${r.calls} calls · ${r.at_once} at a time · ${r.kind === "vary" ? "a different trip each call" : "the same trip"}${r.skip_minute_limit ? " · minute limit set aside" : ""}`)),
+    h("div", { class: "meter" }, h("div", { style: `width:${Math.round(100 * r.done / r.calls)}%` })),
+    h("div", { class: "stats", style: "margin-top:12px" },
+      h("div", { class: "stat" }, h("b", { class: r.failed ? "warn" : "ok" }, pctTxt(r.ok, r.done)), "answered"),
+      h("div", { class: "stat" }, h("b", {}, ms(r.ms.p50)), "median"),
+      h("div", { class: "stat" }, h("b", {}, ms(r.ms.p90)), "9 in 10 within"),
+      h("div", { class: "stat" }, h("b", {}, ms(r.ms.p99)), "99 in 100 within"),
+      h("div", { class: "stat" }, h("b", {}, ms(r.ms.max)), "slowest"),
+      h("div", { class: "stat" }, h("b", {}, r.per_second == null ? "–" : r.per_second), "calls a second"),
+      h("div", { class: "stat" }, h("b", {}, r.seconds + " s"), "in all"),
+      h("div", { class: "stat" }, h("b", {}, r.apple_calls), "Apple calls used")),
+    h("p", {}, "Results: ", ...st), h("p", { class: "mute" }, "Answers from: " + src),
+    r.errors.length ? h("table", {}, h("thead", {}, h("tr", {}, h("th", {}, "Problem"), h("th", {}, "Calls"))), h("tbody", {}, ...r.errors.map(e => h("tr", {}, h("td", { class: "wrap mute" }, e.error), h("td", {}, e.count))))) : "",
+    h("p", { class: "mute" }, `${r.from} → ${r.to} · started by ${r.by}. Each call is also in the Request log (endpoint stress-test).`));
+  $("sOut").classList.remove("hide");
+  clearTimeout(showStress.t);
+  if (running) showStress.t = setTimeout(() => api("/stress").then(showStress).catch(() => {}), 1000);
+  else { $("sGo").disabled = false; }
+}
+async function loadStress() { stressCost(); if (can("tests.stress")) showStress(await api("/stress")); }
+$("sGo").onclick = async () => {
+  const body = { from: $("sFrom").value, to: $("sTo").value, calls: +$("sCalls").value, at_once: +$("sAtOnce").value, kind: $("sKind").value, skip_minute_limit: $("sSkipMinute").checked };
+  if (body.kind === "vary" && !confirmIn(`Start ${body.calls} calls to Apple? They count toward today's quota.`)) return;
+  try { showStress(await api("/stress", { method: "POST", body: JSON.stringify(body) })); }
+  catch (e) { $("sOut").replaceChildren(h("p", { class: "bad" }, e.message)); $("sOut").classList.remove("hide"); }
+};
+$("sStop").onclick = async () => showStress(await api("/stress/stop", { method: "POST" }));
+
+// ---- changelog and update -------------------------------------------------------------------
+function changeItems(changes) {
+  return (changes || []).map(c => h("li", {}, h("b", {}, c.subject), " ", h("span", { class: "mute" }, c.commit + " · " + when(c.date)),
+    c.details ? h("details", {}, h("summary", { class: "mute" }, "details"), h("pre", { class: "wrap", style: "white-space:pre-wrap" }, c.details)) : ""));
+}
+async function loadChangelog() {
+  const d = await api("/changelog");
+  const v = d.current || {};
+  const line = v.commit ? `Running ${v.commit} (${v.branch}) · ${v.subject} · ${when(v.date)}` : "Version unknown (not running from a git checkout).";
+  $("clVersion").textContent = line; $("sysVersion").textContent = line;
+  $("clRows").replaceChildren(...(d.entries.length ? d.entries.map(e => h("div", { class: "note" },
+    h("p", { style: "margin:0 0 6px" }, h("b", { class: e.status === "failed" ? "bad" : "ok" }, e.status === "failed" ? "Update failed" : e.from ? `${e.from} → ${e.to}` : `Version ${e.to}`), " ",
+      h("span", { class: "mute" }, when(e.at) + " · " + e.how + (e.by ? " by " + e.by : ""))),
+    e.error ? h("pre", { class: "wrap bad", style: "white-space:pre-wrap" }, e.error) : "",
+    e.changes && e.changes.length ? h("ul", {}, ...changeItems(e.changes)) : h("p", { class: "mute" }, e.status === "failed" ? "Nothing changed: the previous version kept running." : "No change details."))) : [h("p", { class: "mute" }, "Nothing recorded yet.")]));
+}
+$("sysCheck").onclick = async () => {
+  $("sysNote").textContent = "Checking…"; $("sysGo").classList.add("hide"); $("sysWaiting").replaceChildren();
+  try {
+    const s = await api("/system");
+    $("sysWaiting").replaceChildren(...changeItems(s.waiting));
+    $("sysNote").textContent = s.updatable ? `${s.waiting.length} change(s) waiting.` : (s.reason || "Up to date.");
+    $("sysGo").classList.toggle("hide", !s.updatable);
+  } catch (e) { $("sysNote").textContent = "Could not check: " + e.message; }
+};
+$("sysGo").onclick = async () => {
+  if (!confirmIn("Update and restart this server now?")) return;
+  $("sysGo").disabled = true; $("sysNote").textContent = "Updating… (installing and checking the new version)";
+  try {
+    const r = await api("/system/update", { method: "POST" });
+    $("sysNote").textContent = `Updated ${r.from} → ${r.to}. Restarting…`;
+    await new Promise(res => setTimeout(res, 3000));
+    for (let i = 0; i < 60; i++) {
+      try { if ((await fetch("/health", { cache: "no-store" })).ok) { location.reload(); return; } } catch (e) { /* still restarting */ }
+      await new Promise(res => setTimeout(res, 2000));
+    }
+    $("sysNote").textContent = "The server has not come back after 2 minutes: check its log on the machine.";
+  } catch (e) { $("sysNote").textContent = "Update failed, nothing changed: " + e.message; loadChangelog().catch(() => {}); }
+  finally { $("sysGo").disabled = false; }
 };
 
 const ST = { stDaily: "daily_limit", stMinute: "max_per_minute", stPause: "quota_pause", stCache: "cache_seconds", stStale: "stale_seconds", stRate: "default_rate_per_minute", stDays: "log_retention_days" };

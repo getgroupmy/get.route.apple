@@ -10,7 +10,7 @@ from pydantic import BaseModel, Field
 from sqlalchemy import delete, select
 from sqlalchemy.orm import Session
 
-from .. import config, service
+from .. import config, service, stress, system
 from ..apple_auth import tokens
 from ..auth import hash_password, need, new_api_key, sha256_hex
 from ..db import (EDITABLE, AdminUser, ApiClient, AuditLog, RequestLog, audit, get_db, iso, session_scope, set_setting,
@@ -236,6 +236,86 @@ async def try_it(body: Try, ctx: Ctx = Depends(need("tests.run"))):
     _log(None, "try-it", out.status, started, out.source, out.apple_calls, out.error)
     return {"status": out.status, "source": out.source, "latency_ms": latency,
             "summary": service.summary(out.status, out.body), "error": out.error if out.status != 200 else None}
+
+
+# ---- stress test ----------------------------------------------------------------------------------
+
+class Stress(BaseModel):
+    origin: str = Field(min_length=3, max_length=200, alias="from")
+    to: str = Field(min_length=3, max_length=200)
+    calls: int = Field(ge=1, le=stress.MAX_CALLS)
+    at_once: int = Field(default=10, ge=1, le=stress.MAX_AT_ONCE)
+    kind: str = Field(default="same", pattern="^(same|vary)$")
+    skip_minute_limit: bool = False
+
+
+@router.post("/stress")
+async def stress_start(body: Stress, ctx: Ctx = Depends(need("tests.stress")), db: Session = Depends(get_db)):
+    """Start a stress test: [calls] lookups, [at_once] at a time. One runs at a time."""
+    trip, error = service.parse_trip({"from": body.origin, "to": body.to})
+    if error:
+        raise HTTPException(422, error["error"])
+    try:
+        out = stress.start(trip, body.calls, body.at_once, body.kind, body.skip_minute_limit, ctx.username or "token")
+    except stress.Busy as e:
+        raise HTTPException(409, str(e))
+    except ValueError as e:
+        raise HTTPException(422, str(e))
+    audit(db, ctx.actor, "stress.start", out["id"],
+          f"{out['calls']} calls, {out['at_once']} at once, "
+          + ("a different trip each call" if body.kind == "vary" else "the same trip")
+          + (", minute limit set aside" if body.skip_minute_limit else ""))
+    return out
+
+
+@router.get("/stress")
+def stress_status(ctx: Ctx = Depends(need("tests.stress"))):
+    return stress.current() or {"state": "none"}
+
+
+@router.post("/stress/stop")
+def stress_stop(ctx: Ctx = Depends(need("tests.stress")), db: Session = Depends(get_db)):
+    out = stress.stop()
+    if out:
+        audit(db, ctx.actor, "stress.stop", out["id"], f"after {out['done']} of {out['calls']} calls")
+    return out or {"state": "none"}
+
+
+# ---- version, update from the console, changelog -------------------------------------------------
+
+@router.get("/system")
+def system_status(ctx: Ctx = Depends(need("system.update"))):
+    """The running version and the changes waiting on the branch it follows."""
+    try:
+        return system.check()
+    except Exception as exc:  # noqa: BLE001 - e.g. no network to fetch
+        return {**system.version(), "updatable": False, "reason": str(exc)[:300], "waiting": []}
+
+
+@router.post("/system/update")
+def system_update(ctx: Ctx = Depends(need("system.update")), db: Session = Depends(get_db)):
+    """Bring in the latest version, check that it starts (and go back if it does not), then restart."""
+    who = ctx.username or "admin token"
+    try:
+        out = system.update()
+    except system.UpdateError as exc:
+        system.record({"status": "failed", "how": "console", "by": who, "from": system.version().get("commit"),
+                       "to": None, "error": str(exc)[:1000], "changes": []})
+        audit(db, ctx.actor, "system.update_failed", None, str(exc)[:200])
+        db.commit()
+        raise HTTPException(409, str(exc)[:1000]) from exc
+    system.record({"status": "updated", "how": "console", "by": who, "from": out["from"], "to": out["to"],
+                   "changes": out["applied"], "steps": out["steps"]})
+    audit(db, ctx.actor, "system.updated", None, f"{out['from']} -> {out['to']}")
+    db.commit()
+    system.restart_soon()
+    return {**out, "restarting": True}
+
+
+@router.get("/changelog")
+def change_log(ctx: Ctx = Depends(need("overview.view"))):
+    """Every version this server has run, newest first."""
+    return {"current": system.version(), "entries": system.changelog()}
 
 
 # ---- settings -----------------------------------------------------------------------------------

@@ -77,6 +77,11 @@ async def _daily():
 @asynccontextmanager
 async def lifespan(_: FastAPI):
     db.init_db()
+    try:  # the changelog: an update made from the terminal is recorded here too
+        from . import system
+        system.note_startup()
+    except Exception:  # noqa: BLE001 - never a reason not to start
+        log.warning("the changelog could not be written", exc_info=True)
     import_legacy_key()
     start_counts()
     if not config.console_enabled():

@@ -109,15 +109,44 @@ curl -s -H "X-Route-Key: $APP_KEY" "https://applemap.getcdn.link/directions?orig
 | Request log | The newest 200 calls, or only the failures. No places, coordinates or keys are kept |
 | Apps | One key per app (shown once, stored as a hash), its calls a minute and its own Apple calls a day; replace or revoke a key |
 | Apple | The Apple key's state, the access token and the quota; get a new token, end a quota pause, empty the cache |
-| Try it | One route as an app's call goes; **Ask Apple** skips the cache |
+| Try it | One route as an app's call goes; **Ask Apple** skips the cache. **Stress test** (owner and admins): up to 500 lookups, up to 50 at a time, with the share answered, median / 9-in-10 / 99-in-100 / slowest times, calls a second, where the answers came from and the problems |
 | Settings | Apple calls a day and a minute, the pause after Apple's 429, the cache, a new app's limit, how long the log is kept |
 | Admins | Console users and their roles: owner, admin, developer, viewer |
 | Audit | Every change and sign-in, by whom; **Check it hasn't been changed** verifies the hash chain |
+| Changelog | Every version this server has run (updates from the console and from the terminal); **Check for updates** and **Update and restart** (owner and admins), as on get.ocr and get.ekyc |
 
 Sign in with a username and password (scrypt-hashed; 5 wrong tries lock the
 name for 15 minutes) or the admin token (`APPLEMAP_ADMIN_TOKEN`). The first
 time, sign in with the token and create your own user under **Admins**. Put
 `/admin*` behind a Cloudflare Access policy on both addresses.
+
+## Updating from the console
+
+The **Changelog** tab shows the running version and every version this server
+has run. **Check for updates** lists the changes waiting on `main`; **Update
+and restart** brings them in (fast-forward only, never over files edited by
+hand), installs the requirements if they changed, checks that the new version
+loads, goes back to the previous version if it doesn't, and restarts the
+server in place (a few seconds). Apps get their answers from the other Apple
+Maps server meanwhile, so update the Mac mini and the NAS one at a time. It
+works on both: the Mac runs from its git checkout, and the NAS's container
+runs the checkout mounted at `/app`.
+
+## The stress test
+
+On **Try it**, the owner and admins can send many lookups at once through the
+same path as an app's call:
+
+- **The same trip**: one call asks Apple, the rest come from the cache. It
+  measures this service (and costs one Apple call).
+- **A different trip each call**: the destination moves about 220 m each
+  call, so every call asks Apple. It measures Apple and the network, and uses
+  one call of today's quota each. The minute limit applies unless you set it
+  aside for the test; the daily limit and a pause after Apple's 429 always
+  apply.
+
+Every call is in the Request log (endpoint `stress-test`) and counts toward
+the day. One test runs at a time; **Stop** ends it early.
 
 ## Apple's quota
 
@@ -159,7 +188,10 @@ so they need no Apple account: the token's signature and renewal, keys and
 revoking, each app's limits, the cache and stale answers, the daily and
 minute quota and Apple's 429, the request log keeping no places, sign-in,
 roles and lockout, settings, Try it, the audit trail's tamper check, the old
-`ROUTE_API_KEY` becoming an app, and the day's count surviving a restart.
+`ROUTE_API_KEY` becoming an app, the day's count surviving a restart, the
+stress test (the cache, Apple calls, the minute and daily limits, roles), and
+updating against a throwaway git remote (waiting changes, update and restart,
+roll back of a broken version, local edits refused, terminal updates logged).
 GitHub Actions runs them on every push and pull request, then builds the
 Docker image and checks that it starts.
 
@@ -172,6 +204,8 @@ Docker image and checks that it starts.
 | `app/service.py` | A lookup: parameters, the cache, the call to Apple, each app's limits |
 | `app/apple_auth.py`, `app/apple_maps.py` | Apple's token (signed with the `.p8` key); the directions request and its answer |
 | `app/guard.py` | Apple's quota: a day, a minute, the pause after a 429 |
+| `app/stress.py` | The stress test on Try it |
+| `app/system.py` | The changelog, and updating from the console |
 | `app/routers/admin.py`, `app/routers/session.py` | The console's API and sign-in |
 | `app/auth.py`, `app/permissions.py` | Keys, passwords, sessions, roles |
 | `app/db.py`, `app/config.py` | Database (SQLite), settings |

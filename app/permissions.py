@@ -14,6 +14,8 @@ PERMISSIONS = {
     "apple.manage": "Get a new Apple token, end a quota pause",
     "settings.manage": "Change quota limits, the cache and how long the log is kept",
     "tests.run": "Run Try it and the Apple test",
+    "tests.stress": "Run a stress test (many lookups at once; can use Apple's quota)",
+    "system.update": "Check for and install updates",
     "audit.view": "Check the audit trail",
     "admins.manage": "Create console users and set their roles",
 }

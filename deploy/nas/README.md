@@ -143,7 +143,13 @@ sudo grep '^APPLEMAP_ADMIN_TOKEN=' /volume1/docker/get-route-apple/deploy/nas/.e
 - From anywhere: `https://applemap2.getcdn.link/health` answers `"status":"ok"`.
   With an app's key it adds the Apple key's state and today's quota.
 - Logs: `sudo docker logs --tail 50 get-route-apple`.
-- Update: `cd /volume1/docker/get-route-apple && sudo git pull && cd deploy/nas && sudo docker compose up -d --build`.
+- **Update from the console:** `applemap2.getcdn.link/admin` › **Changelog** ›
+  **Check for updates** › **Update and restart**. The container runs this
+  checkout (mounted at `/app`), so no rebuild is needed. Update the Mac mini
+  and the NAS one at a time.
+- **Update from the terminal** (also needed once, to switch an older NAS
+  over to console updates, and whenever the `Dockerfile` changes):
+  `cd /volume1/docker/get-route-apple && sudo git pull && cd deploy/nas && sudo docker compose up -d --build`.
   `.env`, `secrets/` and `data/` are kept.
 - **Back up `deploy/nas/data/`** with the NAS's other backups: it holds the
   apps (their key hashes), console users, settings and the audit trail.

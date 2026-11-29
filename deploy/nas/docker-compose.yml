@@ -46,6 +46,9 @@ services:
     ports:
       - "${LAN_PORT:-8085}:8000"
     volumes:
+      # The git checkout this file is in, so the console's Changelog › Update can
+      # bring in new versions (app/system.py) without rebuilding the image.
+      - ../..:/app
       # The Apple Maps key (AuthKey_XXXXXXXXXX.p8, renamed apple_maps.p8). Read-only.
       - ./secrets:/run/secrets:ro
       # The database: apps and their key hashes, console users, settings, the
