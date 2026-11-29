@@ -7,6 +7,10 @@ ENV PYTHONUNBUFFERED=1 \
     PORT=8000 \
     APPLEMAP_DATA_DIR=/data
 
+# git: the console's Update brings in new versions from GitHub (app/system.py).
+RUN apt-get update && apt-get install -y --no-install-recommends git && rm -rf /var/lib/apt/lists/* \
+    && git config --system --add safe.directory '*'
+
 WORKDIR /app
 COPY requirements.txt ./
 RUN python -m pip install --no-cache-dir -r requirements.txt
@@ -20,4 +24,7 @@ RUN mkdir -p /data
 EXPOSE 8000
 HEALTHCHECK --interval=60s --timeout=5s --start-period=20s \
   CMD python -c "import urllib.request,os; urllib.request.urlopen(f'http://127.0.0.1:{os.environ.get(\"PORT\",\"8000\")}/health', timeout=4)"
-CMD ["sh", "-c", "exec uvicorn app.main:app --host 0.0.0.0 --port ${PORT:-8000} --no-access-log --proxy-headers --forwarded-allow-ips '*'"]
+# On the NAS the git checkout is mounted at /app (deploy/nas/docker-compose.yml), so the
+# console can update it; installing the requirements first keeps the container right after
+# an update that changed them (a no-op, without the network, when nothing changed).
+CMD ["sh", "-c", "python -m pip install -q --disable-pip-version-check -r requirements.txt; exec uvicorn app.main:app --host 0.0.0.0 --port ${PORT:-8000} --no-access-log --proxy-headers --forwarded-allow-ips '*'"]

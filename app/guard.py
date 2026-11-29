@@ -86,7 +86,7 @@ class Guard:
             self._roll(now)
             self._check(now)
 
-    def _check(self, now):
+    def _check(self, now, skip_minute_limit=False):
         if now < self._paused_until:
             self.refused += 1
             raise RateLimited(f"Apple Maps quota: paused ({self.last_pause})", self._paused_until - now)
@@ -96,17 +96,19 @@ class Guard:
             raise RateLimited(f"Used today's {daily} Apple Maps calls (daily limit); resets at 00:00 UTC",
                               _seconds_to_midnight_utc(now))
         per_minute = self.per_minute
-        if per_minute and len(self._recent) >= per_minute:
+        if per_minute and not skip_minute_limit and len(self._recent) >= per_minute:
             self.refused += 1
             raise RateLimited(f"Over {per_minute} Apple Maps calls a minute (limit a minute)",
                               60 - (now - self._recent[0]))
 
-    def take(self):
-        """Count one call to Apple, or raise RateLimited."""
+    def take(self, skip_minute_limit=False):
+        """Count one call to Apple, or raise RateLimited. [skip_minute_limit]:
+        the console's stress test may set the minute limit aside (never the
+        daily limit or a pause after Apple's 429)."""
         with self._lock:
             now = self._clock()
             self._roll(now)
-            self._check(now)
+            self._check(now, skip_minute_limit)
             self.today += 1
             self._recent.append(now)
 

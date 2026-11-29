@@ -32,7 +32,7 @@ def env():
     """(TestClient, FakeApple) with an empty database and fresh limits."""
     from fastapi.testclient import TestClient
 
-    from app import apple_auth, db, service
+    from app import apple_auth, db, service, stress
     from app.guard import guard
     from app.main import app
 
@@ -50,6 +50,9 @@ def env():
         db._last_hash[0] = None
         db._cache.clear()
         service.reset_limits()
+        stress._job = None
+        from app.routers import session as login_session
+        login_session._failures.clear()
         guard.start_day(0)
         guard._recent.clear()
         service.recent.update(last_ok_at=None, last_error_at=None, last_error=None)

@@ -157,12 +157,13 @@ from each console the same way.
 ## Check and update
 
 - Logs: `~/get.route.apple/deploy/mac/logs/applemap.log`.
-- Update:
+- **Update from the console:** `applemap.getcdn.link/admin` › **Changelog** ›
+  **Check for updates** › **Update and restart**. The NAS answers apps while
+  the Mac restarts; update the NAS the same way afterwards.
+- **Update from the terminal** (the changelog records this too):
 
   ```bash
   cd ~/get.route.apple && git pull && .venv/bin/pip install -q -r requirements.txt && launchctl kickstart -k gui/$(id -u)/com.getride.applemap
   ```
-
-  Update the NAS the same day so both run the same version.
 - Back up `~/get.route.apple/deploy/mac/data/` and `.env` (Time Machine
   covers both).

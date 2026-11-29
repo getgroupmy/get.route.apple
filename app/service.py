@@ -251,7 +251,8 @@ class Outcome:
     headers: dict | None = None
 
 
-async def search(trip, client_id: str | None = None, app_daily_limit: int = 0) -> Outcome:
+async def search(trip, client_id: str | None = None, app_daily_limit: int = 0,
+                 skip_minute_limit: bool = False) -> Outcome:
     """One lookup: from the cache, else Apple (within the quota and the app's
     own daily limit), else a stale answer while paused, else an error."""
     key = cache_key(trip)
@@ -270,7 +271,7 @@ async def search(trip, client_id: str | None = None, app_daily_limit: int = 0) -
         return stale_or(RateLimited(f"Used this app's {app_daily_limit} Apple Maps calls for today; "
                                     "resets at 00:00 UTC", 3600))
     try:
-        guard.take()
+        guard.take(skip_minute_limit)
     except RateLimited as e:  # quota protection: not a health error
         return stale_or(e)
     apple_calls = 1
