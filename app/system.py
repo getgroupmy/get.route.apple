@@ -24,7 +24,9 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
+SERVICE = "get.route.apple"  # how /health names this service, so installers can tell it apart
 _lock = threading.Lock()
+running: dict = {"commit": None}  # the version this process started with (see note_startup)
 
 
 class UpdateError(RuntimeError):
@@ -118,6 +120,7 @@ def note_startup() -> dict | None:
     """Record the running version if it differs from the last one logged, so an
     update made from the terminal (git pull + restart) is captured too."""
     v = version()
+    running["commit"] = v.get("commit")
     if not v.get("commit"):
         return None
     head = _git("rev-parse", "HEAD")

@@ -95,7 +95,9 @@ curl -s -H "X-Route-Key: $APP_KEY" "https://applemap.getcdn.link/directions?orig
 
 ### Other endpoints
 
-- `GET /health`: always open: `{"status": "ok", "apple_key_configured": true}`.
+- `GET /health`: always open: `{"service": "get.route.apple", "version": "99e5640", "status": "ok",
+  "apple_key_configured": true}`. `service` tells this server apart from GET.route's
+  others (Waze, Google Maps) for installers and monitors; `version` is the commit it runs.
   With an app's key it adds the last success and failure (also as `waze`,
   the block GET.ride's minute-by-minute check reads), the Apple token and
   today's quota.

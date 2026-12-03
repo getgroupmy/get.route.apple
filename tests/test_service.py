@@ -13,7 +13,9 @@ def apple_calls(apple):
 def test_health_is_open_and_says_more_with_a_key(env):
     c, _ = env
     r = c.get("/health").json()
-    assert r == {"status": "ok", "endpoints": ["/routes/search", "/directions"], "apple_key_configured": True}
+    assert r["service"] == "get.route.apple" and "version" in r
+    assert {k: r[k] for k in ("status", "endpoints", "apple_key_configured")} == {
+        "status": "ok", "endpoints": ["/routes/search", "/directions"], "apple_key_configured": True}
     key = add_app(c)["api_key"]
     r = c.get("/health", headers={"X-Route-Key": key}).json()
     assert set(r["waze"]) == {"last_ok_at", "last_error_at", "last_error"}
