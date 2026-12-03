@@ -14,7 +14,7 @@ import time
 from fastapi import APIRouter, Request
 from fastapi.responses import JSONResponse
 
-from .. import apple_auth, service
+from .. import apple_auth, service, system
 from ..apple_auth import tokens
 from ..auth import client_for_key, key_from
 from ..db import ApiClient, RequestLog, session_scope, utcnow
@@ -88,11 +88,14 @@ async def warm(request: Request):
 @router.get("/")
 @router.get("/health")
 async def health(request: Request):
-    """Always open. With an app's key it also says whether the Apple key works,
+    """Always open. Names the service ("get.route.apple") and the version it runs,
+    so installers and monitors can tell it apart from GET.route's other servers.
+    With an app's key it also says whether the Apple key works,
     when the service last answered and failed (also as `waze`, the block
     GET.ride's minute-by-minute check reads) and today's quota."""
     missing = apple_auth.missing_settings()
-    out = {"status": "ok" if not missing else "degraded", "endpoints": ["/routes/search", "/directions"],
+    out = {"service": system.SERVICE, "version": system.running["commit"],
+           "status": "ok" if not missing else "degraded", "endpoints": ["/routes/search", "/directions"],
            "apple_key_configured": not missing}
     if client_for_key(key_from(request)) is not None:
         recent = {"last_ok_at": service.iso_ts(service.recent["last_ok_at"]),

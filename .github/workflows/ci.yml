@@ -64,7 +64,7 @@ jobs:
           docker run -d --name apple -p 8000:8000 -e APPLEMAP_ADMIN_TOKEN=ci-admin-token-ci-admin-token -e ROUTE_API_KEY=ci get-route-apple:ci
           for i in $(seq 1 20); do
             body=$(curl -fsS -H "X-Route-Key: ci" http://127.0.0.1:8000/health || true)
-            if echo "$body" | jq -e '.status == "degraded" and .apple_key_configured == false' >/dev/null 2>&1; then
+            if echo "$body" | jq -e '.service == "get.route.apple" and .status == "degraded" and .apple_key_configured == false' >/dev/null 2>&1; then
               echo "$body" | jq .
               exit 0
             fi
