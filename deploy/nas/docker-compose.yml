@@ -39,6 +39,12 @@ services:
       MAX_PER_MINUTE: ${MAX_PER_MINUTE:-20}
       CACHE_SECONDS: ${CACHE_SECONDS:-1800}
       STALE_SECONDS: ${STALE_SECONDS:-21600}
+      # get.map, the map database on the Mac mini: every answer is sent there.
+      # While it can't be reached, answers wait in ./getmap-spool on the NAS.
+      GETMAP_URL: ${GETMAP_URL:-}
+      GETMAP_KEY: ${GETMAP_KEY:-}
+      GETMAP_SPOOL_DIR: /getmap-spool
+      GETMAP_SPOOL_MB: ${GETMAP_SPOOL_MB:-1024}
     expose:
       - "8000"
     # Also on the NAS's own address (http://NAS_IP:8085) for the office LAN.
@@ -54,6 +60,8 @@ services:
       # The database: apps and their key hashes, console users, settings, the
       # request log and the audit trail. Back it up with the NAS's other backups.
       - ./data:/data
+      # Answers waiting for get.map while the Mac mini can't be reached.
+      - ./getmap-spool:/getmap-spool
     networks:
       - default
       - get-route
