@@ -21,6 +21,7 @@ set -a
 set +a
 
 export APPLEMAP_DATA_DIR="${APPLEMAP_DATA_DIR:-$HERE/data}"
+export GETMAP_SPOOL_DIR="${GETMAP_SPOOL_DIR:-$HERE/getmap-spool}"
 export APPLE_MAPS_KEY_FILE="${APPLE_MAPS_KEY_FILE:-$HERE/secrets/apple_maps.p8}"
 mkdir -p "$APPLEMAP_DATA_DIR" "$HERE/logs"
 chmod 700 "$APPLEMAP_DATA_DIR"

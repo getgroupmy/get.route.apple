@@ -105,6 +105,13 @@ app.include_router(api.router)
 app.include_router(session.router)
 app.include_router(admin.router)
 
+# Every /routes/search and /directions answer is also sent to get.map, the map
+# database on the Mac mini, in the background (GETMAP_URL / GETMAP_KEY; off
+# without GETMAP_URL). See getmap_capture.py.
+from . import getmap_capture  # noqa: E402
+
+getmap_capture.install_fastapi(app, source="get_route_apple")
+
 
 @app.get("/admin", include_in_schema=False)
 def admin_ui():

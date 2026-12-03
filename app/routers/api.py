@@ -14,7 +14,7 @@ import time
 from fastapi import APIRouter, Request
 from fastapi.responses import JSONResponse
 
-from .. import apple_auth, service, system
+from .. import apple_auth, getmap_capture, service, system
 from ..apple_auth import tokens
 from ..auth import client_for_key, key_from
 from ..db import ApiClient, RequestLog, session_scope, utcnow
@@ -106,4 +106,5 @@ async def health(request: Request):
                             token_error=st["token_error"], quota=st["quota"])
         out["waze"] = recent
         out["cached_trips"] = service.cached_trips()
+        out["getmap"] = getmap_capture.status()
     return JSONResponse(out)

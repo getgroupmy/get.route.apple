@@ -167,3 +167,20 @@ from each console the same way.
   ```
 - Back up `~/get.route.apple/deploy/mac/data/` and `.env` (Time Machine
   covers both).
+
+## Map data (get.map)
+
+Every `/routes/search` and `/directions` answer is also sent to get.map, the map database on the Mac mini
+(getgroupmy/get.map), in the background. It never slows or changes an answer. Set in `.env`:
+
+```
+GETMAP_URL=http://MAC_MINI_IP:8600     # on the Mac mini itself: http://localhost:8600
+GETMAP_KEY=<CAPTURE_API_KEY from the Mac mini's ~/getmap/getmap.env>
+```
+
+Then restart. While get.map can't be reached, answers wait in `getmap-spool/` (up to `GETMAP_SPOOL_MB`,
+1 GB) and are sent once it is back. `/health` with an app's key shows `getmap`: `enabled`, `sent`,
+`spooled`, `dropped` and `last_error`. Empty `GETMAP_URL` turns it off.
+
+Back up `data/` (and `secrets/`, `.env`) with the NAS's other backups, for example in the same Hyper
+Backup task as the `backup` share that holds get.map's nightly dumps.

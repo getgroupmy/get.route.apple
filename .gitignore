@@ -27,3 +27,7 @@ deploy/*/secrets/*
 
 # The Mac's logs
 deploy/mac/logs/
+
+# Captures waiting for get.map (the NAS mount folder itself is kept)
+deploy/*/getmap-spool/*
+!deploy/nas/getmap-spool/.gitkeep
