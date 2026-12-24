@@ -15,21 +15,25 @@ own key. It is the Apple Maps step next to:
 It runs twice, so Apple Maps keeps answering when either machine is down:
 
 ```
-                 ┌─► applemap.getcdn.link   ─► Apple Maps on the Mac mini (deploy/mac)  first
+                 ┌─► applemap.getcdn.link   ─► Apple Maps on the Mac Mini M6     (deploy/mac)    first
  GET.ride ───────┤
- other apps      └─► applemap2.getcdn.link  ─► Apple Maps on the NAS      (deploy/nas)  second
+ other apps      └─► applemap2.getcdn.link  ─► Apple Maps on the Mac Mini M4 Pro (deploy/m4pro)  second
  (an app's key on each)                    each ──https──► Apple Maps Server API (one Apple key)
 ```
 
 | Where | Address | Guide |
 |---|---|---|
-| Office Mac mini (first) | `https://applemap.getcdn.link` | [`deploy/mac/README.md`](deploy/mac/README.md) |
-| Office NAS (second) | `https://applemap2.getcdn.link` | [`deploy/nas/README.md`](deploy/nas/README.md) |
+| Mac Mini M6 (first) | `https://applemap.getcdn.link` | [`deploy/mac/README.md`](deploy/mac/README.md) |
+| Mac Mini M4 Pro (second) | `https://applemap2.getcdn.link` | [`deploy/m4pro/README.md`](deploy/m4pro/README.md) |
 
-Apps list both, the Mac first, and move to the NAS when the Mac doesn't
+**The NAS no longer runs it.** `applemap2` moved from the NAS to the Mac
+Mini M4 Pro in December 2026; the NAS guide ([`deploy/nas`](deploy/nas/README.md))
+is kept for running it in Docker again.
+
+Apps list both, the M6 first, and move to the M4 Pro when the M6 doesn't
 answer. The two share nothing (each has its own apps and keys, users,
 settings, log and audit trail); both sign with the same Apple key, so Apple's
-25,000 calls a day are split in their **Settings**: Mac 20,000, NAS 4,500.
+25,000 calls a day are split in their **Settings**: M6 20,000, M4 Pro 4,500.
 
 ## Asking it for a route
 
@@ -130,9 +134,9 @@ and restart** brings them in (fast-forward only, never over files edited by
 hand), installs the requirements if they changed, checks that the new version
 loads, goes back to the previous version if it doesn't, and restarts the
 server in place (a few seconds). Apps get their answers from the other Apple
-Maps server meanwhile, so update the Mac mini and the NAS one at a time. It
-works on both: the Mac runs from its git checkout, and the NAS's container
-runs the checkout mounted at `/app`.
+Maps server meanwhile, so update the M6 and the M4 Pro one at a time. It
+works wherever the server runs from a git checkout: on both Macs, and in
+Docker (as on the NAS) with the checkout mounted at `/app`.
 
 ## The stress test
 
@@ -212,8 +216,9 @@ Docker image and checks that it starts.
 | `app/auth.py`, `app/permissions.py` | Keys, passwords, sessions, roles |
 | `app/db.py`, `app/config.py` | Database (SQLite), settings |
 | `app/static/admin.html` | The console |
-| `deploy/mac/` | The Mac mini: start script, launchd file, `.env.example`, guide |
-| `deploy/nas/` | The NAS: Docker Compose, `.env.example`, guide (including the update from the earlier version) |
+| `deploy/mac/` | The Mac Mini M6 (`applemap`): start script, launchd file, `.env.example`, guide |
+| `deploy/m4pro/` | How `applemap2` runs on the Mac Mini M4 Pro (set up by hand): its job, folder, port, checks and updates |
+| `deploy/nas/` | The NAS, no longer in use: Docker Compose, `.env.example`, guide |
 
 ## Security
 

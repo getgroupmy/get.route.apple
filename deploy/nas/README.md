@@ -1,5 +1,11 @@
 # GET.route Apple Maps on the office NAS (applemap2.getcdn.link)
 
+> **No longer in use (December 2026).** `applemap2.getcdn.link` moved from the
+> NAS to the Mac Mini M4 Pro ([`../m4pro/README.md`](../m4pro/README.md)),
+> along with GET.route's `waze2` and the Google Maps `gmap2`. This guide is
+> kept for running it in Docker on a NAS again; below, "the Mac mini" is the
+> Mac Mini M6.
+
 The NAS runs the **second** Apple Maps server; the Mac mini runs the first
 (`applemap.getcdn.link`, [`../mac/README.md`](../mac/README.md)). Both are the
 same service with its own console, as `waze` and `waze2` are for GET.route:

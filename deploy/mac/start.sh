@@ -1,6 +1,6 @@
 #!/bin/bash
-# GET.route Apple Maps on the Mac mini (README.md in this folder): the same
-# service as on the NAS, run straight on macOS, for launchd. It listens on this
+# GET.route Apple Maps on the Mac Mini M6 (README.md in this folder): the same
+# service as on the M4 Pro or a NAS, run straight on macOS, for launchd. It listens on this
 # Mac only (127.0.0.1); the Mac's Cloudflare Tunnel brings applemap.getcdn.link to it.
 #
 # Settings: .env next to this file (copy .env.example). The database is in
