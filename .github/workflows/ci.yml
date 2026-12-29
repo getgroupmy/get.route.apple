@@ -19,8 +19,8 @@ concurrency:
 jobs:
   test:
     name: Tests
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
+    runs-on: [self-hosted, pc-linux]
+    timeout-minutes: 60  # includes waiting for other jobs on the same PC
     steps:
       - uses: actions/checkout@v4
 
@@ -38,8 +38,8 @@ jobs:
 
   docker:
     name: Docker image
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
+    runs-on: [self-hosted, pc-linux]
+    timeout-minutes: 60  # includes waiting for other jobs on the same PC
     steps:
       - uses: actions/checkout@v4
 
