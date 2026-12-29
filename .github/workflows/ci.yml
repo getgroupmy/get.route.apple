@@ -20,7 +20,7 @@ jobs:
   test:
     name: Tests
     runs-on: [self-hosted, pc-linux]
-    timeout-minutes: 10
+    timeout-minutes: 60  # includes waiting for other jobs on the same PC
     steps:
       - uses: actions/checkout@v4
 
@@ -39,7 +39,7 @@ jobs:
   docker:
     name: Docker image
     runs-on: [self-hosted, pc-linux]
-    timeout-minutes: 10
+    timeout-minutes: 60  # includes waiting for other jobs on the same PC
     steps:
       - uses: actions/checkout@v4
 
